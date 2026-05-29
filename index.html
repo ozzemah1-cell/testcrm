@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simple CRM</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <h1>Simple CRM</h1>
+      <button id="btn-add" class="btn btn-primary">+ Add Contact</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="toolbar">
+      <input id="search" type="text" placeholder="Search contacts..." />
+      <span id="count" class="count"></span>
+    </div>
+
+    <table id="contacts-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Email</th>
+          <th>Phone</th>
+          <th>Company</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="contacts-body"></tbody>
+    </table>
+
+    <p id="empty-state" class="empty-state hidden">No contacts found. Click "Add Contact" to get started.</p>
+  </main>
+
+  <!-- Modal -->
+  <div id="modal-overlay" class="modal-overlay hidden">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="modal-title">Add Contact</h2>
+        <button id="modal-close" class="btn-icon">&#x2715;</button>
+      </div>
+      <form id="contact-form" novalidate>
+        <input type="hidden" id="contact-id" />
+        <div class="form-row">
+          <div class="form-group">
+            <label for="field-name">Name <span class="required">*</span></label>
+            <input id="field-name" type="text" required placeholder="Jane Doe" />
+          </div>
+          <div class="form-group">
+            <label for="field-email">Email <span class="required">*</span></label>
+            <input id="field-email" type="email" required placeholder="jane@example.com" />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="field-phone">Phone</label>
+            <input id="field-phone" type="tel" placeholder="+1 555 000 0000" />
+          </div>
+          <div class="form-group">
+            <label for="field-company">Company</label>
+            <input id="field-company" type="text" placeholder="Acme Corp" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="field-status">Status</label>
+          <select id="field-status">
+            <option value="lead">Lead</option>
+            <option value="active">Active</option>
+            <option value="inactive">Inactive</option>
+          </select>
+        </div>
+        <div class="form-actions">
+          <button type="button" id="btn-cancel" class="btn btn-secondary">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Delete confirmation -->
+  <div id="delete-overlay" class="modal-overlay hidden">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h2>Delete Contact</h2>
+      </div>
+      <p>Are you sure you want to delete <strong id="delete-name"></strong>? This cannot be undone.</p>
+      <div class="form-actions">
+        <button id="btn-delete-cancel" class="btn btn-secondary">Cancel</button>
+        <button id="btn-delete-confirm" class="btn btn-danger">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
