@@ -3,99 +3,172 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Simple CRM</title>
+  <title>Claude Trading — TradeStation</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <header>
-    <div class="header-inner">
-      <h1>Simple CRM</h1>
-      <button id="btn-add" class="btn btn-primary">+ Add Contact</button>
-    </div>
-  </header>
 
-  <main>
-    <div class="toolbar">
-      <input id="search" type="text" placeholder="Search contacts..." />
-      <span id="count" class="count"></span>
-    </div>
-
-    <table id="contacts-table">
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Email</th>
-          <th>Phone</th>
-          <th>Company</th>
-          <th>Status</th>
-          <th>Actions</th>
-        </tr>
-      </thead>
-      <tbody id="contacts-body"></tbody>
-    </table>
-
-    <p id="empty-state" class="empty-state hidden">No contacts found. Click "Add Contact" to get started.</p>
-  </main>
-
-  <!-- Modal -->
-  <div id="modal-overlay" class="modal-overlay hidden">
-    <div class="modal">
+  <!-- Setup Modal -->
+  <div id="setup-overlay" class="modal-overlay">
+    <div class="modal modal-setup">
       <div class="modal-header">
-        <h2 id="modal-title">Add Contact</h2>
-        <button id="modal-close" class="btn-icon">&#x2715;</button>
+        <h2>⚙️ Setup</h2>
       </div>
-      <form id="contact-form" novalidate>
-        <input type="hidden" id="contact-id" />
-        <div class="form-row">
-          <div class="form-group">
-            <label for="field-name">Name <span class="required">*</span></label>
-            <input id="field-name" type="text" required placeholder="Jane Doe" />
-          </div>
-          <div class="form-group">
-            <label for="field-email">Email <span class="required">*</span></label>
-            <input id="field-email" type="email" required placeholder="jane@example.com" />
-          </div>
-        </div>
-        <div class="form-row">
-          <div class="form-group">
-            <label for="field-phone">Phone</label>
-            <input id="field-phone" type="tel" placeholder="+1 555 000 0000" />
-          </div>
-          <div class="form-group">
-            <label for="field-company">Company</label>
-            <input id="field-company" type="text" placeholder="Acme Corp" />
-          </div>
-        </div>
-        <div class="form-group">
-          <label for="field-status">Status</label>
-          <select id="field-status">
-            <option value="lead">Lead</option>
-            <option value="active">Active</option>
-            <option value="inactive">Inactive</option>
-          </select>
-        </div>
-        <div class="form-actions">
-          <button type="button" id="btn-cancel" class="btn btn-secondary">Cancel</button>
-          <button type="submit" class="btn btn-primary">Save</button>
-        </div>
-      </form>
+      <p class="setup-desc">Enter your API keys to get started. Leave TradeStation empty to use simulated market data.</p>
+      <div class="form-group">
+        <label>Anthropic API Key <span class="required">*</span></label>
+        <input id="setup-anthropic" type="password" placeholder="sk-ant-..." />
+      </div>
+      <div class="form-group">
+        <label>TradeStation Client ID <span class="muted">(optional — uses sim data if empty)</span></label>
+        <input id="setup-ts-client" type="text" placeholder="your-client-id" />
+      </div>
+      <div class="form-group">
+        <label>TradeStation Client Secret <span class="muted">(optional)</span></label>
+        <input id="setup-ts-secret" type="password" placeholder="your-client-secret" />
+      </div>
+      <div id="setup-error" class="setup-error hidden"></div>
+      <div class="form-actions">
+        <button id="btn-setup-save" class="btn btn-primary">Connect &amp; Start Trading</button>
+      </div>
+      <p class="setup-note">Keys are stored in localStorage only and never sent to any server except the respective APIs.</p>
     </div>
   </div>
 
-  <!-- Delete confirmation -->
-  <div id="delete-overlay" class="modal-overlay hidden">
+  <!-- Main App -->
+  <div id="app" class="hidden">
+    <header class="topbar">
+      <div class="topbar-left">
+        <span class="logo">📈 Claude Trading</span>
+        <span id="ts-badge" class="conn-badge">● Simulated</span>
+      </div>
+      <div class="topbar-right">
+        <span id="account-value" class="account-value">Portfolio: —</span>
+        <button id="btn-settings" class="btn btn-secondary btn-sm">Settings</button>
+      </div>
+    </header>
+
+    <div class="main-layout">
+
+      <!-- Left: Dashboard -->
+      <div class="dashboard-col">
+
+        <!-- Portfolio Summary -->
+        <section class="card">
+          <h3>Portfolio</h3>
+          <div class="portfolio-grid">
+            <div class="stat">
+              <span class="stat-label">Total Value</span>
+              <span id="stat-total" class="stat-value">—</span>
+            </div>
+            <div class="stat">
+              <span class="stat-label">Cash</span>
+              <span id="stat-cash" class="stat-value">—</span>
+            </div>
+            <div class="stat">
+              <span class="stat-label">Day P&amp;L</span>
+              <span id="stat-pnl" class="stat-value">—</span>
+            </div>
+            <div class="stat">
+              <span class="stat-label">Buying Power</span>
+              <span id="stat-bp" class="stat-value">—</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Positions -->
+        <section class="card">
+          <div class="card-header">
+            <h3>Positions</h3>
+            <button class="btn btn-secondary btn-sm" onclick="refreshPositions()">↻ Refresh</button>
+          </div>
+          <table class="data-table">
+            <thead>
+              <tr><th>Symbol</th><th>Qty</th><th>Avg Cost</th><th>Last</th><th>P&amp;L</th><th>Action</th></tr>
+            </thead>
+            <tbody id="positions-body">
+              <tr><td colspan="6" class="empty-row">No positions</td></tr>
+            </tbody>
+          </table>
+        </section>
+
+        <!-- Order History -->
+        <section class="card">
+          <div class="card-header">
+            <h3>Order History</h3>
+            <button class="btn btn-secondary btn-sm" onclick="refreshOrders()">↻ Refresh</button>
+          </div>
+          <table class="data-table">
+            <thead>
+              <tr><th>Time</th><th>Symbol</th><th>Side</th><th>Qty</th><th>Price</th><th>Status</th></tr>
+            </thead>
+            <tbody id="orders-body">
+              <tr><td colspan="6" class="empty-row">No orders today</td></tr>
+            </tbody>
+          </table>
+        </section>
+
+        <!-- Quick Quote -->
+        <section class="card">
+          <div class="card-header">
+            <h3>Quick Quote</h3>
+          </div>
+          <div class="quote-row">
+            <input id="quote-input" type="text" placeholder="AAPL, MSFT, TSLA..." class="quote-field" />
+            <button class="btn btn-primary btn-sm" onclick="getQuote()">Get Quote</button>
+          </div>
+          <div id="quote-result"></div>
+        </section>
+
+      </div>
+
+      <!-- Right: Claude Chat -->
+      <div class="chat-col">
+        <section class="card chat-card">
+          <div class="card-header">
+            <h3>🤖 Claude — Trading Assistant</h3>
+            <button class="btn btn-secondary btn-sm" onclick="clearChat()">Clear</button>
+          </div>
+
+          <div id="chat-messages" class="chat-messages">
+            <div class="msg msg-assistant">
+              <div class="msg-bubble">
+                היי! אני Claude, העוזר למסחר שלך. אני מחובר לחשבון TradeStation שלך ויכול לעזור לך:<br><br>
+                • <strong>לקנות/למכור</strong> — "קנה 10 מניות של AAPL"<br>
+                • <strong>לבדוק מחירים</strong> — "מה המחיר של TSLA?"<br>
+                • <strong>לנתח</strong> — "נתח את הפוזיציה שלי ב-NVDA"<br>
+                • <strong>לסגור פוזיציות</strong> — "סגור את כל הפוזיציות"<br><br>
+                מה תרצה לעשות?
+              </div>
+            </div>
+          </div>
+
+          <div class="chat-input-row">
+            <textarea id="chat-input" class="chat-textarea" placeholder='למשל: "קנה 50 מניות של MSFT" או "מה המחיר של SPY?"' rows="2"></textarea>
+            <button id="btn-send" class="btn btn-primary btn-send" onclick="sendMessage()">שלח</button>
+          </div>
+        </section>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Order Confirmation Modal -->
+  <div id="order-overlay" class="modal-overlay hidden">
     <div class="modal modal-sm">
       <div class="modal-header">
-        <h2>Delete Contact</h2>
+        <h2 id="order-modal-title">Confirm Order</h2>
       </div>
-      <p>Are you sure you want to delete <strong id="delete-name"></strong>? This cannot be undone.</p>
+      <div id="order-modal-body" class="order-confirm-body"></div>
       <div class="form-actions">
-        <button id="btn-delete-cancel" class="btn btn-secondary">Cancel</button>
-        <button id="btn-delete-confirm" class="btn btn-danger">Delete</button>
+        <button class="btn btn-secondary" onclick="cancelOrder()">Cancel</button>
+        <button id="btn-confirm-order" class="btn btn-primary" onclick="confirmOrder()">Place Order</button>
       </div>
     </div>
   </div>
 
+  <script src="tradestation.js"></script>
+  <script src="claude-trading.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
